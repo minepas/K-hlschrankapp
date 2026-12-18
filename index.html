@@ -3,1141 +3,351 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Kühlschrank & Mahlzeiten Tracker</title>
-  <script src="https://cdn.tailwindcss.com"></script>
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Kühlschrank" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>Kühlschrank-Tracker</title>
   <style>
-    /* Mobile-First Basis-Styling & saubere Touch-Optimierung */
     :root {
-      color-scheme: dark light;
+      --bg: #0f172a;
+      --card: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --green: #22c55e;
+      --red: #ef4444;
     }
-    * {
-      -webkit-tap-highlight-color: transparent;
-      box-sizing: border-box;
-    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
-      background-color: #0f172a;
-      color: #f8fafc;
       margin: 0;
-      padding: 0;
-      overflow-x: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 84px;
     }
-    /* Custom Scrollbar ausblenden für App-Feeling */
-    .no-scrollbar::-webkit-scrollbar {
-      display: none;
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(15, 23, 42, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
     }
-    .no-scrollbar {
-      -ms-overflow-style: none;
-      scrollbar-width: none;
+    header h1 { margin: 0; font-size: 1.2rem; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+    .header-actions { display: flex; gap: 8px; }
+    .icon-btn {
+      background: var(--card); color: var(--text); border: 1px solid var(--border);
+      border-radius: 10px; width: 38px; height: 38px; font-size: 1.1rem;
+      cursor: pointer; display: flex; align-items: center; justify-content: center;
     }
-    /* Sanfte Übergänge */
-    .tab-content {
-      animation: fadeIn 0.18s ease-out;
+    .icon-btn.spinning { animation: spin 1s linear infinite; }
+    @keyframes spin { 100% { transform: rotate(360deg); } }
+    main { padding: 14px 16px; max-width: 600px; margin: 0 auto; }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 14px; padding: 14px; margin-bottom: 12px;
     }
-    @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(4px); }
-      to { opacity: 1; transform: translateY(0); }
+    .meal-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 8px; }
+    .meal-title { font-size: 1.05rem; font-weight: 700; margin: 0; }
+    .ingredients-list { font-size: 0.85rem; color: var(--muted); margin: 0 0 12px 0; padding-left: 16px; line-height: 1.5; }
+    .ingredients-list li.missing { color: var(--red); font-weight: 600; }
+    .toggle-row { display: flex; align-items: center; gap: 8px; font-size: 0.85rem; color: var(--muted); margin-bottom: 12px; cursor: pointer; }
+    .btn {
+      width: 100%; padding: 12px; border-radius: 10px; border: none;
+      font-size: 0.95rem; font-weight: 600; cursor: pointer;
+      background: var(--accent); color: #0f172a; transition: opacity 0.15s;
     }
-    /* Safe-Area Support für iPhones mit Home-Indicator */
-    .safe-bottom {
-      padding-bottom: max(env(safe-area-inset-bottom), 0.5rem);
+    .btn:active { opacity: 0.8; }
+    .btn-secondary { background: #334155; color: var(--text); }
+    .btn-danger { background: rgba(239, 68, 68, 0.15); color: var(--red); border: 1px solid rgba(239, 68, 68, 0.35); }
+    .btn-green { background: var(--green); color: #052e16; }
+    .search-input, .text-input {
+      width: 100%; background: var(--card); border: 1px solid var(--border);
+      color: var(--text); padding: 10px 12px; border-radius: 10px; font-size: 0.95rem; margin-bottom: 12px;
     }
+    .inv-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 14px; }
+    .inv-info { flex: 1; min-width: 0; cursor: pointer; }
+    .inv-name { font-weight: 600; font-size: 0.95rem; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .inv-meta { font-size: 0.8rem; color: var(--muted); margin-top: 2px; }
+    .badge-low { background: rgba(239, 68, 68, 0.2); color: #fca5a5; font-size: 0.7rem; font-weight: 700; padding: 2px 6px; border-radius: 6px; }
+    .qty-controls { display: flex; align-items: center; gap: 6px; }
+    .qty-btn {
+      width: 34px; height: 34px; border-radius: 8px; border: 1px solid var(--border);
+      background: #0f172a; color: var(--text); font-size: 1.15rem; font-weight: 600;
+      cursor: pointer; display: flex; align-items: center; justify-content: center;
+    }
+    .qty-val { min-width: 44px; text-align: center; font-weight: 700; font-size: 0.95rem; }
+    .shop-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .shop-left { display: flex; align-items: center; gap: 10px; flex: 1; }
+    .shop-left input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--green); }
+    .inline-form { display: flex; gap: 8px; margin-bottom: 12px; }
+    .inline-form .text-input { margin-bottom: 0; flex: 1; }
+    .inline-form .btn { width: auto; padding: 0 16px; }
+    nav.bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0;
+      background: rgba(15, 23, 42, 0.96); backdrop-filter: blur(10px);
+      border-top: 1px solid var(--border); display: flex; justify-content: space-around;
+      padding: 8px 0 max(8px, env(safe-area-inset-bottom)); z-index: 30;
+    }
+    .nav-btn {
+      background: none; border: none; color: var(--muted); font-size: 0.78rem; font-weight: 600;
+      display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer;
+      padding: 4px 16px; position: relative;
+    }
+    .nav-btn.active { color: var(--accent); }
+    .nav-btn .emoji { font-size: 1.25rem; }
+    .nav-badge {
+      position: absolute; top: 0; right: 8px; background: var(--red); color: white;
+      font-size: 0.65rem; font-weight: 700; padding: 1px 5px; border-radius: 999px;
+    }
+    #toast {
+      position: fixed; bottom: 80px; left: 16px; right: 16px; max-width: 568px; margin: 0 auto;
+      background: #0f172a; border: 1px solid var(--accent); color: var(--text);
+      padding: 12px 14px; border-radius: 12px; display: none; justify-content: space-between;
+      align-items: center; gap: 10px; box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5); z-index: 50; font-size: 0.9rem;
+    }
+    #toast button { background: var(--accent); color: #0f172a; border: none; border-radius: 8px; padding: 6px 10px; font-weight: 700; cursor: pointer; }
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.7);
+      display: none; align-items: flex-end; justify-content: center; z-index: 100;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--card); width: 100%; max-width: 600px; border-radius: 20px 20px 0 0;
+      padding: 18px 16px max(24px, env(safe-area-inset-bottom)); border-top: 1px solid var(--border);
+      max-height: 85vh; overflow-y: auto;
+    }
+    .modal h2 { margin: 0 0 14px 0; font-size: 1.1rem; display: flex; justify-content: space-between; align-items: center; }
+    label.field-label { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 4px; }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .empty-state { text-align: center; color: var(--muted); padding: 28px 12px; font-size: 0.9rem; }
+    .section-actions { display: flex; gap: 8px; margin-bottom: 12px; }
   </style>
 </head>
-<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col">
-
-  <!-- Fixierter Header -->
-  <header class="sticky top-0 z-30 bg-slate-900/90 backdrop-blur-md border-b border-slate-800 px-4 py-3 flex items-center justify-between">
-    <div class="flex items-center gap-2.5">
-      <div class="w-9 h-9 rounded-xl bg-emerald-500/20 border border-emerald-500/30 flex items-center justify-center text-lg">
-        🧊
-      </div>
-      <div>
-        <h1 class="text-base font-bold leading-tight text-white">Kühlschrank</h1>
-        <p id="header-subtitle" class="text-xs text-slate-400">Alles griffbereit</p>
-      </div>
+<body>
+  <header>
+    <h1>🧊 Kühlschrank</h1>
+    <div class="header-actions">
+      <button class="icon-btn" id="sync-btn" onclick="syncFromCloud(true)" title="Mit Google Sheets synchronisieren">🔄</button>
+      <button class="icon-btn" onclick="openSettings()" title="Einstellungen">⚙️</button>
     </div>
-    <button
-      id="btn-open-settings"
-      class="w-10 h-10 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 transition flex items-center justify-center text-slate-300 border border-slate-700"
-      title="Einstellungen & Backup"
-      aria-label="Einstellungen öffnen"
-    >
-      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-        <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
-        <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-      </svg>
-    </button>
   </header>
 
-  <!-- Hauptinhalt (scrollbar mit Platz für Bottom-Nav) -->
-  <main class="flex-1 w-full max-w-xl mx-auto px-4 pt-4 pb-28">
-    <!-- TAB 1: MAHLZEITEN -->
-    <section id="tab-meals" class="tab-content space-y-4">
-      <div class="flex items-center justify-between">
-        <h2 class="text-lg font-bold text-white">Deine Mahlzeiten</h2>
-        <button
-          id="btn-new-recipe"
-          class="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 active:scale-95 transition text-slate-950 font-semibold text-sm flex items-center gap-1.5 shadow-lg shadow-emerald-500/20"
-        >
-          <span>+</span> Neues Rezept
-        </button>
-      </div>
-      <div id="meals-list" class="space-y-3.5"></div>
+  <main>
+    <section id="tab-meals" class="tab-content active">
+      <div id="meals-container"></div>
     </section>
 
-    <!-- TAB 2: VORRAT -->
-    <section id="tab-pantry" class="tab-content hidden space-y-4">
-      <div class="flex items-center justify-between">
-        <h2 class="text-lg font-bold text-white">Vorrat & Kühlschrank</h2>
-        <button
-          id="btn-new-ingredient"
-          class="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 active:scale-95 transition text-slate-950 font-semibold text-sm flex items-center gap-1.5 shadow-lg shadow-emerald-500/20"
-        >
-          <span>+</span> Neue Zutat
-        </button>
-      </div>
-
-      <!-- Suchfeld für schnellen Zugriff -->
-      <div class="relative">
-        <input
-          id="pantry-search"
-          type="text"
-          placeholder="Zutat suchen..."
-          class="w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-2.5 pl-10 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500"
-        />
-        <svg class="w-4 h-4 text-slate-500 absolute left-3.5 top-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
-        </svg>
-      </div>
-
-      <div id="pantry-list" class="space-y-2.5"></div>
+    <section id="tab-inventory" class="tab-content">
+      <input type="text" id="inv-search" class="search-input" placeholder="Zutat suchen..." oninput="renderInventory()" />
+      <div id="inventory-container"></div>
+      <button class="btn btn-secondary" onclick="openItemModal(null)" style="margin-top: 6px;">+ Neue Zutat hinzufügen</button>
     </section>
 
-    <!-- TAB 3: EINKAUFSLISTE -->
-    <section id="tab-shopping" class="tab-content hidden space-y-4">
-      <div class="flex items-center justify-between">
-        <h2 class="text-lg font-bold text-white">Einkaufsliste</h2>
-        <button
-          id="btn-buy-all"
-          class="px-3.5 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 active:scale-95 transition text-slate-950 font-semibold text-sm shadow-lg shadow-sky-500/20 hidden"
-        >
-          Alles gekauft
-        </button>
+    <section id="tab-shopping" class="tab-content">
+      <div class="inline-form">
+        <input type="text" id="extra-item-input" class="text-input" placeholder="Extra auf die Liste (z. B. Müllbeutel)..." />
+        <button class="btn" onclick="addExtraItem()">+</button>
       </div>
-
-      <!-- Manuelles Extra-Item hinzufügen -->
-      <form id="form-extra-item" class="flex gap-2">
-        <input
-          id="extra-item-input"
-          type="text"
-          placeholder="Extra-Item (z. B. Küchenrolle)..."
-          class="flex-1 bg-slate-900 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-sky-500"
-        />
-        <button
-          type="submit"
-          class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 transition text-white font-semibold text-sm border border-slate-700"
-        >
-          +
-        </button>
-      </form>
-
-      <!-- Automatische Nachkauf-Liste -->
-      <div class="space-y-2">
-        <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-400 px-1">Automatisch (Unter Mindestmenge)</h3>
-        <div id="shopping-auto-list" class="space-y-2.5"></div>
+      <div class="section-actions">
+        <button class="btn btn-green" onclick="markAllBought()">✓ Alles gekauft & auffüllen</button>
       </div>
-
-      <!-- Manuelle Extra-Items -->
-      <div id="shopping-extra-section" class="space-y-2 hidden">
-        <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-400 px-1 pt-2">Zusätzlich notiert</h3>
-        <div id="shopping-extra-list" class="space-y-2"></div>
-      </div>
+      <div id="shopping-container"></div>
     </section>
   </main>
 
-  <!-- Fixierte Bottom-Navigation -->
-  <nav class="fixed bottom-0 left-0 right-0 z-30 bg-slate-900/95 backdrop-blur-md border-t border-slate-800 safe-bottom">
-    <div class="max-w-xl mx-auto grid grid-cols-3 h-16">
-      <button data-tab="meals" class="nav-btn flex flex-col items-center justify-center gap-1 text-emerald-400 font-semibold transition">
-        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
-        </svg>
-        <span class="text-[11px]">Mahlzeiten</span>
-      </button>
+  <div id="toast">
+    <span id="toast-msg"></span>
+    <button id="toast-undo" onclick="undoLast()">Rückgängig</button>
+  </div>
 
-      <button data-tab="pantry" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-400 font-medium transition relative">
-        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
-        </svg>
-        <span class="text-[11px]">Vorrat</span>
-      </button>
-
-      <button data-tab="shopping" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-400 font-medium transition relative">
-        <div class="relative">
-          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
-          </svg>
-          <span
-            id="shopping-badge"
-            class="hidden absolute -top-1.5 -right-2.5 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center"
-          >0</span>
-        </div>
-        <span class="text-[11px]">Einkaufsliste</span>
-      </button>
+  <div id="settings-modal" class="modal-backdrop" onclick="if(event.target===this) closeSettings()">
+    <div class="modal">
+      <h2>Einstellungen <button class="icon-btn" onclick="closeSettings()">✕</button></h2>
+      <p style="font-size: 0.85rem; color: var(--muted); margin-top: 0;">Verbunden mit deinem Google Sheet („Kühlschrank Datenbank“).</p>
+      <div style="display: flex; flex-direction: column; gap: 10px;">
+        <button class="btn" onclick="syncFromCloud(true); closeSettings();">🔄 Jetzt aus Google Sheet laden</button>
+        <button class="btn btn-secondary" onclick="exportData()">📤 Backup exportieren (JSON)</button>
+        <button class="btn btn-secondary" onclick="document.getElementById('import-file').click()">📥 Backup importieren (JSON)</button>
+        <input type="file" id="import-file" accept=".json" style="display:none" onchange="importData(event)" />
+        <button class="btn btn-danger" onclick="resetDefaults()">🔄 Auf Standard-Daten zurücksetzen</button>
+      </div>
     </div>
+  </div>
+
+  <div id="item-modal" class="modal-backdrop" onclick="if(event.target===this) closeItemModal()">
+    <div class="modal">
+      <h2 id="item-modal-title">Zutat bearbeiten <button class="icon-btn" onclick="closeItemModal()">✕</button></h2>
+      <input type="hidden" id="edit-id" />
+      <label class="field-label">Name</label>
+      <input type="text" id="edit-name" class="text-input" />
+      <div class="row-2">
+        <div>
+          <label class="field-label">Aktueller Bestand</label>
+          <input type="number" step="0.5" id="edit-qty" class="text-input" />
+        </div>
+        <div>
+          <label class="field-label">Mindestmenge (Alarm)</label>
+          <input type="number" step="0.5" id="edit-min" class="text-input" />
+        </div>
+      </div>
+      <div class="row-2">
+        <div>
+          <label class="field-label">Einheit (z. B. Stk, Packung, g)</label>
+          <input type="text" id="edit-unit" class="text-input" />
+        </div>
+        <div>
+          <label class="field-label">Schrittgröße (+ / -)</label>
+          <input type="number" step="0.5" id="edit-step" class="text-input" />
+        </div>
+      </div>
+      <div style="display: flex; gap: 8px; margin-top: 8px;">
+        <button class="btn" onclick="saveItem()">Speichern</button>
+        <button class="btn btn-danger" id="delete-item-btn" onclick="deleteItem()" style="width: auto; padding: 0 16px;">Löschen</button>
+      </div>
+    </div>
+  </div>
+
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-tab="meals" onclick="switchTab('meals')">
+      <span class="emoji">🍳</span>
+      <span>Mahlzeiten</span>
+    </button>
+    <button class="nav-btn" data-tab="inventory" onclick="switchTab('inventory')">
+      <span class="emoji">📦</span>
+      <span>Vorrat</span>
+    </button>
+    <button class="nav-btn" data-tab="shopping" onclick="switchTab('shopping')">
+      <span class="emoji">🛒</span>
+      <span>Einkauf</span>
+      <span class="nav-badge" id="shop-badge" style="display:none;">0</span>
+    </button>
   </nav>
 
-  <!-- Toast Benachrichtigung (inkl. Rückgängig) -->
-  <div id="toast-container" class="fixed bottom-20 left-4 right-4 z-50 max-w-xl mx-auto pointer-events-none flex flex-col gap-2 items-center"></div>
-
-  <!-- MODAL: Rezept anlegen / bearbeiten -->
-  <div id="modal-recipe" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="w-full max-w-lg bg-slate-900 border border-slate-800 rounded-t-3xl sm:rounded-3xl max-h-[90vh] flex flex-col shadow-2xl">
-      <div class="p-4 border-b border-slate-800 flex items-center justify-between">
-        <h3 id="modal-recipe-title" class="text-lg font-bold text-white">Neues Rezept</h3>
-        <button class="modal-close w-9 h-9 rounded-xl bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center">✕</button>
-      </div>
-      <div class="p-4 overflow-y-auto space-y-4">
-        <input type="hidden" id="recipe-id-input" />
-        <div>
-          <label class="block text-xs font-semibold text-slate-400 mb-1.5">Rezeptname</label>
-          <input
-            id="recipe-name-input"
-            type="text"
-            placeholder="z. B. Ei mit Reis"
-            class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500"
-          />
-        </div>
-
-        <div class="space-y-2">
-          <div class="flex items-center justify-between">
-            <label class="text-xs font-semibold text-slate-400">Zutaten & Mengen</label>
-            <button
-              type="button"
-              id="btn-add-recipe-row"
-              class="text-xs font-semibold text-emerald-400 hover:text-emerald-300"
-            >+ Zutat hinzufügen</button>
-          </div>
-          <div id="recipe-ingredients-container" class="space-y-2"></div>
-        </div>
-      </div>
-      <div class="p-4 border-t border-slate-800 flex gap-2">
-        <button id="btn-delete-recipe" class="hidden px-4 py-3 rounded-xl bg-rose-500/15 text-rose-400 border border-rose-500/30 font-semibold text-sm hover:bg-rose-500/25">
-          Löschen
-        </button>
-        <button id="btn-save-recipe" class="flex-1 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm active:scale-[0.99] transition">
-          Speichern
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- MODAL: Zutat anlegen / bearbeiten -->
-  <div id="modal-ingredient" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="w-full max-w-md bg-slate-900 border border-slate-800 rounded-t-3xl sm:rounded-3xl max-h-[90vh] flex flex-col shadow-2xl">
-      <div class="p-4 border-b border-slate-800 flex items-center justify-between">
-        <h3 id="modal-ingredient-title" class="text-lg font-bold text-white">Neue Zutat</h3>
-        <button class="modal-close w-9 h-9 rounded-xl bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center">✕</button>
-      </div>
-      <div class="p-4 overflow-y-auto space-y-3.5">
-        <input type="hidden" id="ing-id-input" />
-        <div>
-          <label class="block text-xs font-semibold text-slate-400 mb-1">Name</label>
-          <input id="ing-name-input" type="text" placeholder="z. B. Haferflocken" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500" />
-        </div>
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs font-semibold text-slate-400 mb-1">Einheit</label>
-            <input id="ing-unit-input" type="text" placeholder="Stück, g, Packung..." class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500" />
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-400 mb-1">Schrittgröße (+/-)</label>
-            <input id="ing-step-input" type="number" step="0.1" min="0.1" value="1" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500" />
-          </div>
-        </div>
-        <div class="grid grid-cols-3 gap-3">
-          <div>
-            <label class="block text-xs font-semibold text-slate-400 mb-1">Bestand</label>
-            <input id="ing-stock-input" type="number" step="0.1" min="0" value="1" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500" />
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-400 mb-1">Min.-Menge</label>
-            <input id="ing-min-input" type="number" step="0.1" min="0" value="1" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500" />
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-400 mb-1">Nachkauf</label>
-            <input id="ing-restock-input" type="number" step="0.1" min="0.1" value="1" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500" />
-          </div>
-        </div>
-      </div>
-      <div class="p-4 border-t border-slate-800 flex gap-2">
-        <button id="btn-delete-ingredient" class="hidden px-4 py-3 rounded-xl bg-rose-500/15 text-rose-400 border border-rose-500/30 font-semibold text-sm hover:bg-rose-500/25">
-          Löschen
-        </button>
-        <button id="btn-save-ingredient" class="flex-1 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm active:scale-[0.99] transition">
-          Speichern
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- MODAL: Einstellungen / Backup / Reset -->
-  <div id="modal-settings" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="w-full max-w-md bg-slate-900 border border-slate-800 rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden">
-      <div class="p-4 border-b border-slate-800 flex items-center justify-between">
-        <h3 class="text-lg font-bold text-white">Einstellungen & Backup</h3>
-        <button class="modal-close w-9 h-9 rounded-xl bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center">✕</button>
-      </div>
-      <div class="p-4 space-y-3">
-        <p class="text-xs text-slate-400 leading-relaxed">
-          Alle Daten werden lokal auf deinem Gerät gespeichert. Du kannst ein Backup als JSON exportieren, um es auf ein anderes Handy zu übertragen.
-        </p>
-
-        <button id="btn-export-json" class="w-full py-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white font-semibold text-sm flex items-center justify-center gap-2">
-          <span>⬇️</span> Backup exportieren (JSON)
-        </button>
-
-        <label class="w-full py-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white font-semibold text-sm flex items-center justify-center gap-2 cursor-pointer">
-          <span>⬆️</span> Backup importieren (JSON)
-          <input id="input-import-json" type="file" accept=".json,application/json" class="hidden" />
-        </label>
-
-        <div class="pt-2 border-t border-slate-800">
-          <button id="btn-reset-defaults" class="w-full py-3 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-400 font-semibold text-sm">
-            Auf Standard-Daten zurücksetzen
-          </button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- MODAL: Bestätigungs-Dialog (ohne confirm()) -->
-  <div id="modal-confirm" class="fixed inset-0 z-[60] hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="w-full max-w-sm bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4 shadow-2xl">
-      <h3 id="confirm-title" class="text-base font-bold text-white">Bestätigen</h3>
-      <p id="confirm-message" class="text-sm text-slate-300"></p>
-      <div class="flex gap-2 justify-end">
-        <button id="confirm-cancel" class="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 text-sm font-semibold">Abbrechen</button>
-        <button id="confirm-ok" class="px-4 py-2 rounded-xl bg-rose-500 text-white text-sm font-semibold">Bestätigen</button>
-      </div>
-    </div>
-  </div>
-
   <script>
-    /**
-     * Kühlschrank & Mahlzeiten Tracker
-     * Single-File Web-App mit localStorage Persistenz
-     */
+    const API_URL = 'https://script.google.com/macros/s/AKfycbzb5HMN89nvSbzMcgb3-4WinvBBxcV7oGJmumWHlz96j_iGYbFxZ8792iU4ijNetkFy/exec';
     const STORAGE_KEY = 'kuehlschrank_tracker_v1';
 
-    // Standard-Daten beim ersten Öffnen
-    const DEFAULT_STATE = {
-      ingredients: [
-        { id: 'eier', name: 'Eier', unit: 'Stück', stock: 12, minStock: 6, restockAmount: 10, step: 1 },
-        { id: 'reis', name: 'Reis', unit: 'Tüte', stock: 4, minStock: 2, restockAmount: 4, step: 1 },
-        { id: 'nudeln', name: 'Nudeln', unit: 'g', stock: 1000, minStock: 500, restockAmount: 1000, step: 100 },
-        { id: 'erbsen', name: 'Erbsen', unit: 'Portion', stock: 4, minStock: 1, restockAmount: 3, step: 1 },
-        { id: 'sojasosse', name: 'Sojasoße', unit: 'Schuss', stock: 10, minStock: 2, restockAmount: 10, step: 1 },
-        { id: 'zwiebeln', name: 'Zwiebeln', unit: 'Stück', stock: 5, minStock: 2, restockAmount: 5, step: 1 },
-        { id: 'sahne', name: 'Sahne', unit: 'Packung', stock: 2, minStock: 1, restockAmount: 2, step: 1 },
-        { id: 'hartkaese', name: 'Hartkäse', unit: 'Packung', stock: 2, minStock: 1, restockAmount: 2, step: 1 },
-        { id: 'tomatenmark', name: 'Tomatenmark', unit: 'Tube', stock: 1, minStock: 0.5, restockAmount: 1, step: 0.5 },
-        { id: 'fischstaebchen', name: 'Fischstäbchen', unit: 'Packung', stock: 1, minStock: 0.5, restockAmount: 1, step: 0.5 },
-        { id: 'spaetzle', name: 'Spätzle', unit: 'Packung', stock: 1, minStock: 0.5, restockAmount: 1, step: 0.5 },
-        { id: 'emmentaler', name: 'Emmentaler', unit: 'Packung', stock: 1, minStock: 0.5, restockAmount: 1, step: 0.5 },
-        { id: 'proteinwraps', name: 'Proteinwraps', unit: 'Packung', stock: 2, minStock: 1, restockAmount: 2, step: 1 },
-        { id: 'gouda', name: 'Gouda', unit: 'Packung', stock: 2, minStock: 1, restockAmount: 2, step: 1 },
-        { id: 'mais', name: 'Mais', unit: 'Dose', stock: 2, minStock: 1, restockAmount: 2, step: 1 }
-      ],
-      recipes: [
-        {
-          id: 'ei-mit-reis',
-          name: 'Ei mit Reis',
-          items: [
-            { ingredientId: 'erbsen', amount: 1, optional: false },
-            { ingredientId: 'eier', amount: 5, optional: false },
-            { ingredientId: 'reis', amount: 2, optional: false },
-            { ingredientId: 'sojasosse', amount: 1, optional: false },
-            { ingredientId: 'zwiebeln', amount: 1, optional: false }
-          ]
-        },
-        {
-          id: 'ei-mit-nudeln',
-          name: 'Ei mit Nudeln',
-          items: [
-            { ingredientId: 'erbsen', amount: 1, optional: false },
-            { ingredientId: 'eier', amount: 5, optional: false },
-            { ingredientId: 'nudeln', amount: 250, optional: false },
-            { ingredientId: 'zwiebeln', amount: 1, optional: false }
-          ]
-        },
-        {
-          id: 'vodka-pasta',
-          name: 'Vodka Pasta',
-          items: [
-            { ingredientId: 'sahne', amount: 1, optional: false },
-            { ingredientId: 'hartkaese', amount: 1, optional: false },
-            { ingredientId: 'nudeln', amount: 250, optional: false },
-            { ingredientId: 'tomatenmark', amount: 0.5, optional: false },
-            { ingredientId: 'zwiebeln', amount: 1, optional: false }
-          ]
-        },
-        {
-          id: 'spaetzle-fischstaebchen',
-          name: 'Spätzle mit Fischstäbchen',
-          items: [
-            { ingredientId: 'fischstaebchen', amount: 0.5, optional: false },
-            { ingredientId: 'spaetzle', amount: 0.5, optional: false },
-            { ingredientId: 'emmentaler', amount: 0.5, optional: false }
-          ]
-        },
-        {
-          id: 'pizza-rolls',
-          name: 'Pizza Rolls',
-          items: [
-            { ingredientId: 'proteinwraps', amount: 1, optional: false },
-            { ingredientId: 'gouda', amount: 1, optional: false },
-            { ingredientId: 'zwiebeln', amount: 1, optional: false },
-            { ingredientId: 'tomatenmark', amount: 0.5, optional: false },
-            { ingredientId: 'mais', amount: 1, optional: true }
-          ]
-        }
-      ],
-      extraShoppingItems: []
-    };
-
-    // App-State laden
-    let state = loadState();
-    // Temporärer Toggle-Status für optionale Zutaten pro Rezept
-    let optionalToggles = {};
-    // Letzter Snapshot für Rückgängig-Funktion
-    let lastStockSnapshot = null;
-
-    function clone(obj) {
+    function deepClone(obj) {
       return JSON.parse(JSON.stringify(obj));
     }
+
+    const DEFAULT_STATE = {
+      inventory: [
+        { id: 'eier', name: 'Eier', qty: 10, min: 6, unit: 'Stk', step: 1 },
+        { id: 'reis', name: 'Reis', qty: 4, min: 2, unit: 'Tüte', step: 1 },
+        { id: 'nudeln', name: 'Nudeln', qty: 1000, min: 250, unit: 'g', step: 250 },
+        { id: 'erbsen', name: 'Erbsen', qty: 2, min: 1, unit: 'Port.', step: 1 },
+        { id: 'soja', name: 'Sojasoße', qty: 10, min: 2, unit: 'Port.', step: 1 },
+        { id: 'zwiebel', name: 'Zwiebeln', qty: 4, min: 1, unit: 'Stk', step: 1 },
+        { id: 'sahne', name: 'Sahne', qty: 2, min: 1, unit: 'Pack.', step: 1 },
+        { id: 'hartkaese', name: 'Hartkäse', qty: 2, min: 1, unit: 'Pack.', step: 1 },
+        { id: 'tomatenmark', name: 'Tomatenmark', qty: 2, min: 0.5, unit: 'Tube', step: 0.5 },
+        { id: 'fischstaebchen', name: 'Fischstäbchen', qty: 1, min: 0.5, unit: 'Pack.', step: 0.5 },
+        { id: 'spaetzle', name: 'Spätzle', qty: 1, min: 0.5, unit: 'Pack.', step: 0.5 },
+        { id: 'emmentaler', name: 'Emmentaler', qty: 1, min: 0.5, unit: 'Pack.', step: 0.5 },
+        { id: 'proteinwraps', name: 'Proteinwraps', qty: 2, min: 1, unit: 'Pack.', step: 1 },
+        { id: 'gouda', name: 'Gouda', qty: 2, min: 1, unit: 'Pack.', step: 1 },
+        { id: 'mais', name: 'Mais', qty: 2, min: 1, unit: 'Dose', step: 1 }
+      ],
+      meals: [
+        { id: 'ei-reis', name: 'Ei mit Reis', ingredients: [{ id: 'erbsen', qty: 1 }, { id: 'eier', qty: 5 }, { id: 'reis', qty: 2 }, { id: 'soja', qty: 1 }, { id: 'zwiebel', qty: 1 }] },
+        { id: 'ei-nudeln', name: 'Ei mit Nudeln', ingredients: [{ id: 'erbsen', qty: 1 }, { id: 'eier', qty: 5 }, { id: 'nudeln', qty: 250 }, { id: 'zwiebel', qty: 1 }] },
+        { id: 'vodka-pasta', name: 'Vodka Pasta', ingredients: [{ id: 'sahne', qty: 1 }, { id: 'hartkaese', qty: 1 }, { id: 'nudeln', qty: 250 }, { id: 'tomatenmark', qty: 0.5 }, { id: 'zwiebel', qty: 1 }] },
+        { id: 'spaetzle-fisch', name: 'Spätzle mit Fischstäbchen', ingredients: [{ id: 'fischstaebchen', qty: 0.5 }, { id: 'spaetzle', qty: 0.5 }, { id: 'emmentaler', qty: 0.5 }] },
+        { id: 'pizza-rolls', name: 'Pizza Rolls', ingredients: [{ id: 'proteinwraps', qty: 1 }, { id: 'gouda', qty: 1 }, { id: 'zwiebel', qty: 1 }, { id: 'tomatenmark', qty: 0.5 }, { id: 'mais', qty: 1, optional: true, enabled: true }] }
+      ],
+      extraShopping: []
+    };
+
+    let state = loadState();
+    let lastSnapshot = null;
+    let toastTimer = null;
 
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return clone(DEFAULT_STATE);
-        const parsed = JSON.parse(raw);
-        if (!Array.isArray(parsed.ingredients) || !Array.isArray(parsed.recipes)) {
-          return clone(DEFAULT_STATE);
-        }
-        parsed.extraShoppingItems = Array.isArray(parsed.extraShoppingItems) ? parsed.extraShoppingItems : [];
-        return parsed;
-      } catch (e) {
-        return clone(DEFAULT_STATE);
+        if (!raw) return deepClone(DEFAULT_STATE);
+        return JSON.parse(raw);
+      } catch {
+        return deepClone(DEFAULT_STATE);
       }
     }
 
     function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+      updateBadge();
+    }
+
+    async function syncFromCloud(showFeedback = false) {
+      const btn = document.getElementById('sync-btn');
+      if (btn) btn.classList.add('spinning');
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      } catch (e) {
-        showToast('Speichern fehlgeschlagen (Speicher voll?)', null, 'error');
+        const res = await fetch(API_URL + '?t=' + Date.now());
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        if (data && Array.isArray(data.inventory) && data.inventory.length > 0) {
+          state.inventory = data.inventory;
+          if (Array.isArray(data.meals) && data.meals.length > 0) state.meals = data.meals;
+          if (Array.isArray(data.extraShopping)) state.extraShopping = data.extraShopping;
+          saveState();
+          renderAll();
+          if (showFeedback) showToast('Mit Google Sheet synchronisiert!');
+        }
+      } catch (err) {
+        if (showFeedback) showToast('Sync fehlgeschlagen (offline?).');
+      } finally {
+        if (btn) btn.classList.remove('spinning');
       }
     }
 
-    function roundNum(num) {
-      return Math.round(num * 100) / 100;
+    function getItem(id) { return state.inventory.find(i => i.id === id); }
+    function formatQty(val) { return Number.isInteger(val) ? String(val) : val.toFixed(1).replace('.', ','); }
+
+    function switchTab(tab) {
+      document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll('.nav-btn').forEach(el => el.classList.remove('active'));
+      document.getElementById('tab-' + tab).classList.add('active');
+      document.querySelector(`.nav-btn[data-tab="${tab}"]`).classList.add('active'); renderAll(); }  function showToast(msg, allowUndo = false) { const toast = document.getElementById('toast'); document.getElementById('toast-msg').textContent = msg; document.getElementById('toast-undo').style.display = allowUndo ? 'inline-block' : 'none'; toast.style.display = 'flex'; clearTimeout(toastTimer); toastTimer = setTimeout(() => { toast.style.display = 'none'; }, 4000); }  function undoLast() { if (!lastSnapshot) return; state = lastSnapshot; lastSnapshot = null; saveState(); renderAll(); document.getElementById('toast').style.display = 'none'; }  function toggleOptional(mealId, ingId) { const meal = state.meals.find(m => m.id === mealId); const ing = meal.ingredients.find(i => i.id === ingId); ing.enabled = !ing.enabled; saveState(); renderMeals(); }  function cookMeal(mealId) { const meal = state.meals.find(m => m.id === mealId); if (!meal) return; lastSnapshot = deepClone(state); meal.ingredients.forEach(ing => { if (ing.optional && !ing.enabled) return; const item = getItem(ing.id); if (item) item.qty = Math.max(0, Math.round((item.qty - ing.qty) * 100) / 100); }); saveState(); renderAll(); showToast(`„${meal.name}“ abgezogen!`, true);
     }
 
-    function formatAmount(amount) {
-      return roundNum(amount).toString().replace('.', ',');
+    function adjustQty(id, delta) {
+      const item = getItem(id);
+      if (!item) return;
+      item.qty = Math.max(0, Math.round((item.qty + delta) * 100) / 100);
+      saveState();
+      renderAll();
     }
 
-    function getIngredientById(id) {
-      return state.ingredients.find(i => i.id === id);
-    }
-
-    function slugify(text) {
-      return text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '-' + Date.now().toString(36);
-    }
-
-    // Toast Notification (mit optionalem Rückgängig-Button)
-    function showToast(message, undoCallback = null, type = 'success') {
-      const container = document.getElementById('toast-container');
-      const toast = document.createElement('div');
-      const bgClass = type === 'error'
-        ? 'bg-rose-900/95 border-rose-700 text-rose-100'
-        : 'bg-slate-800/95 border-slate-600 text-white';
-
-      toast.className = `pointer-events-auto w-full ${bgClass} border rounded-2xl px-4 py-3 shadow-2xl flex items-center justify-between gap-3 text-sm transition-all duration-300`;
-      toast.innerHTML = `<span class="font-medium leading-snug">${escapeHtml(message)}</span>`;
-
-      if (undoCallback) {
-        const undoBtn = document.createElement('button');
-        undoBtn.className = 'shrink-0 px-3 py-1.5 rounded-xl bg-emerald-500 text-slate-950 font-bold text-xs active:scale-95';
-        undoBtn.textContent = 'Rückgängig';
-        undoBtn.onclick = () => {
-          undoCallback();
-          toast.remove();
-        };
-        toast.appendChild(undoBtn);
-      }
-
-      container.innerHTML = '';
-      container.appendChild(toast);
-
-      setTimeout(() => {
-        toast.style.opacity = '0';
-        toast.style.transform = 'translateY(8px)';
-        setTimeout(() => toast.remove(), 300);
-      }, undoCallback ? 4800 : 2800);
-    }
-
-    function escapeHtml(str) {
-      return String(str)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
-    }
-
-    // Eigener Bestätigungsdialog
-    function showConfirm(title, message, onConfirm) {
-      const modal = document.getElementById('modal-confirm');
-      document.getElementById('confirm-title').textContent = title;
-      document.getElementById('confirm-message').textContent = message;
-      modal.classList.remove('hidden');
-
-      const cancelBtn = document.getElementById('confirm-cancel');
-      const okBtn = document.getElementById('confirm-ok');
-
-      const cleanup = () => {
-        modal.classList.add('hidden');
-        cancelBtn.onclick = null;
-        okBtn.onclick = null;
-      };
-
-      cancelBtn.onclick = cleanup;
-      okBtn.onclick = () => {
-        cleanup();
-        onConfirm();
-      };
-    }
-
-    // Tab-Wechsel
-    function switchTab(tabName) {
-      document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
-      document.getElementById(`tab-${tabName}`).classList.remove('hidden');
-
-      document.querySelectorAll('.nav-btn').forEach(btn => {
-        const isActive = btn.dataset.tab === tabName;
-        btn.classList.toggle('text-emerald-400', isActive);
-        btn.classList.toggle('font-semibold', isActive);
-        btn.classList.toggle('text-slate-400', !isActive);
-        btn.classList.toggle('font-medium', !isActive);
-      });
-    }
-
-    document.querySelectorAll('.nav-btn').forEach(btn => {
-      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
-    });
-
-    // Globaler Render
-    function renderAll() {
-      renderMeals();
-      renderPantry();
-      renderShopping();
-      updateBadges();
-    }
-
-    function updateBadges() {
-      const lowItems = state.ingredients.filter(i => i.stock < i.minStock);
-      const totalToBuy = lowItems.length + state.extraShoppingItems.length;
-      const badge = document.getElementById('shopping-badge');
-      if (totalToBuy > 0) {
-        badge.textContent = totalToBuy;
-        badge.classList.remove('hidden');
-      } else {
-        badge.classList.add('hidden');
-      }
-
-      const subtitle = document.getElementById('header-subtitle');
-      if (lowItems.length === 0) {
-        subtitle.textContent = 'Alles ausreichend da ✓';
-        subtitle.className = 'text-xs text-emerald-400';
-      } else {
-        subtitle.textContent = `${lowItems.length} Zutat${lowItems.length === 1 ? '' : 'en'} nachkaufen`;
-        subtitle.className = 'text-xs text-amber-400';
-      }
-    }
-
-    // 1. Render: Mahlzeiten
     function renderMeals() {
-      const container = document.getElementById('meals-list');
-      if (state.recipes.length === 0) {
-        container.innerHTML = `
-          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 text-center text-slate-400 text-sm">
-            Noch keine Rezepte vorhanden. Tippe oben auf <strong>+ Neues Rezept</strong>.
-          </div>`;
-        return;
-      }
-
-      container.innerHTML = state.recipes.map(recipe => {
-        let allAvailable = true;
-        const rowsHtml = recipe.items.map(item => {
-          const ing = getIngredientById(item.ingredientId);
-          if (!ing) return '';
-          const toggleKey = `${recipe.id}__${item.ingredientId}`;
-          const isOptional = Boolean(item.optional);
-          const isEnabled = isOptional ? Boolean(optionalToggles[toggleKey]) : true;
-          const hasEnough = ing.stock >= item.amount;
-
-          if (isEnabled && !hasEnough) {
-            allAvailable = false;
+      const container = document.getElementById('meals-container');
+      container.innerHTML = state.meals.map(meal => {
+        const listItems = meal.ingredients.map(ing => {
+          const item = getItem(ing.id);
+          if (!item) return '';
+          if (ing.optional) {
+            return `<li style="list-style:none; margin-left:-16px;"><label class="toggle-row" style="margin:4px 0;"><input type="checkbox" ${ing.enabled ? 'checked' : ''} onchange="toggleOptional('${meal.id}', '${ing.id}')" /><span>Optional: ${formatQty(ing.qty)}${item.unit} ${item.name} (Vorrat:${formatQty(item.qty)})</span></label></li>`;
           }
-
-          const dotClass = !isEnabled
-            ? 'bg-slate-600'
-            : (hasEnough ? 'bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.6)]' : 'bg-rose-500 shadow-[0_0_8px_rgba(244,63,94,0.6)]');
-
-          const optionalControl = isOptional
-            ? `<button
-                 type="button"
-                 data-toggle-key="${escapeHtml(toggleKey)}"
-                 class="ml-auto text-[11px] px-2 py-0.5 rounded-full border font-semibold transition ${
-                   isEnabled
-                     ? 'bg-amber-500/20 border-amber-500/40 text-amber-300'
-                     : 'bg-slate-800 border-slate-700 text-slate-400'
-                 }"
-               >${isEnabled ? 'Mit dabei' : 'Optional'}</button>`
-            : `<span class="ml-auto text-xs ${hasEnough ? 'text-slate-400' : 'text-rose-400 font-semibold'}">
-                 da: ${formatAmount(ing.stock)}
-               </span>`;
-
-          return `
-            <li class="flex items-center gap-2.5 text-sm py-1 ${!isEnabled ? 'opacity-50' : ''}">
-              <span class="w-2.5 h-2.5 rounded-full shrink-0 ${dotClass}"></span>
-              <span class="text-slate-200">
-                <strong>${formatAmount(item.amount)}</strong> ${escapeHtml(ing.unit)} ${escapeHtml(ing.name)}
-              </span>
-              ${optionalControl}
-            </li>`;
+          const isLow = item.qty < ing.qty;
+          return `<li class="${isLow ? 'missing' : ''}">${formatQty(ing.qty)}${item.unit} ${item.name} (da:${formatQty(item.qty)})</li>`;
         }).join('');
-
-        return `
-          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-lg space-y-3">
-            <div class="flex items-start justify-between gap-2">
-              <div>
-                <h3 class="text-base font-bold text-white leading-snug">${escapeHtml(recipe.name)}</h3>
-                <span class="inline-block mt-1 text-[11px] font-semibold px-2 py-0.5 rounded-full ${
-                  allAvailable
-                    ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/25'
-                    : 'bg-rose-500/15 text-rose-400 border border-rose-500/25'
-                }">
-                  ${allAvailable ? 'Alle Zutaten da' : 'Es fehlt etwas'}
-                </span>
-              </div>
-              <button
-                type="button"
-                data-edit-recipe="${escapeHtml(recipe.id)}"
-                class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white flex items-center justify-center shrink-0"
-                title="Rezept bearbeiten"
-              >
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536M9 11l6-6 3 3-6 6H9v-3z" />
-                </svg>
-              </button>
-            </div>
-
-            <ul class="divide-y divide-slate-800/60 border-t border-slate-800/80 pt-2">
-              ${rowsHtml}
-            </ul>
-
-            <button
-              type="button"
-              data-cook-recipe="${escapeHtml(recipe.id)}"
-              class="w-full py-3 rounded-xl font-bold text-sm active:scale-[0.98] transition flex items-center justify-center gap-2 ${
-                allAvailable
-                  ? 'bg-emerald-500 hover:bg-emerald-400 text-slate-950 shadow-lg shadow-emerald-500/20'
-                  : 'bg-slate-800 hover:bg-slate-700 text-white border border-slate-700'
-              }"
-            >
-              <span>🍳</span> Gekocht (-abziehen)
-            </button>
-          </div>`;
+        return `<div class="card"><div class="meal-header"><h3 class="meal-title">${meal.name}</h3></div><ul class="ingredients-list">${listItems}</ul><button class="btn" onclick="cookMeal('${meal.id}')">Gekocht (− abziehen)</button></div>`;
       }).join('');
-
-      // Event-Listener für optionale Toggles
-      container.querySelectorAll('[data-toggle-key]').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const key = btn.dataset.toggleKey;
-          optionalToggles[key] = !optionalToggles[key];
-          renderMeals();
-        });
-      });
-
-      // Event-Listener für Bearbeiten
-      container.querySelectorAll('[data-edit-recipe]').forEach(btn => {
-        btn.addEventListener('click', () => openRecipeModal(btn.dataset.editRecipe));
-      });
-
-      // Event-Listener für Gekocht (-abziehen)
-      container.querySelectorAll('[data-cook-recipe]').forEach(btn => {
-        btn.addEventListener('click', () => cookRecipe(btn.dataset.cookRecipe));
-      });
     }
 
-    function cookRecipe(recipeId) {
-      const recipe = state.recipes.find(r => r.id === recipeId);
-      if (!recipe) return;
-
-      lastStockSnapshot = clone(state.ingredients);
-
-      recipe.items.forEach(item => {
-        const ing = getIngredientById(item.ingredientId);
-        if (!ing) return;
-        const toggleKey = `${recipe.id}__${item.ingredientId}`;
-        if (item.optional && !optionalToggles[toggleKey]) return;
-
-        ing.stock = Math.max(0, roundNum(ing.stock - item.amount));
-      });
-
-      saveState();
-      renderAll();
-
-      showToast(`Zutaten für „${recipe.name}“ abgezogen!`, () => {
-        if (lastStockSnapshot) {
-          state.ingredients = lastStockSnapshot;
-          lastStockSnapshot = null;
-          saveState();
-          renderAll();
-          showToast('Abzug rückgängig gemacht.');
-        }
-      });
-    }
-
-    // 2. Render: Vorrat
-    function renderPantry() {
-      const container = document.getElementById('pantry-list');
-      const query = document.getElementById('pantry-search').value.trim().toLowerCase();
-
-      const filtered = state.ingredients.filter(i => i.name.toLowerCase().includes(query));
-
-      if (filtered.length === 0) {
-        container.innerHTML = `<div class="text-center text-slate-500 text-sm py-6">Keine Zutat gefunden.</div>`;
-        return;
-      }
-
-      container.innerHTML = filtered.map(ing => {
-        const isLow = ing.stock < ing.minStock;
-        const step = ing.step || 1;
-        return `
-          <div class="bg-slate-900 border ${isLow ? 'border-rose-500/40' : 'border-slate-800'} rounded-2xl p-3.5 flex items-center justify-between gap-3">
-            <div class="min-w-0 flex-1" data-edit-ing="${escapeHtml(ing.id)}" style="cursor:pointer;">
-              <div class="flex items-center gap-2 flex-wrap">
-                <h3 class="font-semibold text-white text-sm truncate">${escapeHtml(ing.name)}</h3>
-                ${isLow ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-400 border border-rose-500/30">Niedrig</span>' : ''}
-              </div>
-              <p class="text-xs text-slate-400 mt-0.5">
-                Min: ${formatAmount(ing.minStock)} ${escapeHtml(ing.unit)} · Nachkauf: ${formatAmount(ing.restockAmount)}
-              </p>
-            </div>
-
-            <div class="flex items-center gap-2 shrink-0">
-              <button
-                type="button"
-                data-dec="${escapeHtml(ing.id)}"
-                class="w-10 h-10 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-90 text-white font-bold text-lg flex items-center justify-center border border-slate-700"
-                aria-label="Weniger"
-              >−</button>
-
-              <div class="min-w-[54px] text-center">
-                <div class="text-base font-bold ${isLow ? 'text-rose-400' : 'text-white'} leading-tight">${formatAmount(ing.stock)}</div>
-                <div class="text-[10px] text-slate-400 truncate">${escapeHtml(ing.unit)}</div>
-              </div>
-
-              <button
-                type="button"
-                data-inc="${escapeHtml(ing.id)}"
-                class="w-10 h-10 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 active:scale-90 text-emerald-300 font-bold text-lg flex items-center justify-center border border-emerald-500/30"
-                aria-label="Mehr"
-              >+</button>
-            </div>
-          </div>`;
-      }).join('');
-
-      container.querySelectorAll('[data-dec]').forEach(btn => {
-        btn.addEventListener('click', () => adjustStock(btn.dataset.dec, -1));
-      });
-      container.querySelectorAll('[data-inc]').forEach(btn => {
-        btn.addEventListener('click', () => adjustStock(btn.dataset.inc, 1));
-      });
-      container.querySelectorAll('[data-edit-ing]').forEach(el => {
-        el.addEventListener('click', () => openIngredientModal(el.dataset.editIng));
-      });
-    }
-
-    function adjustStock(id, direction) {
-      const ing = getIngredientById(id);
-      if (!ing) return;
-      const step = ing.step || 1;
-      ing.stock = Math.max(0, roundNum(ing.stock + direction * step));
-      saveState();
-      renderAll();
-    }
-
-    document.getElementById('pantry-search').addEventListener('input', renderPantry);
-
-    // 3. Render: Einkaufsliste
-    function renderShopping() {
-      const autoList = document.getElementById('shopping-auto-list');
-      const extraSection = document.getElementById('shopping-extra-section');
-      const extraList = document.getElementById('shopping-extra-list');
-      const buyAllBtn = document.getElementById('btn-buy-all');
-
-      const lowItems = state.ingredients.filter(i => i.stock < i.minStock);
-
-      if (lowItems.length === 0) {
-        autoList.innerHTML = `
-          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 text-center text-slate-400 text-sm">
-            🎉 Alles auf Vorrat! Nichts unter Mindestmenge.
-          </div>`;
-        buyAllBtn.classList.add('hidden');
-      } else {
-        buyAllBtn.classList.remove('hidden');
-        autoList.innerHTML = lowItems.map(ing => `
-          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 flex items-center justify-between gap-3">
-            <div>
-              <h3 class="font-semibold text-white text-sm">${escapeHtml(ing.name)}</h3>
-              <p class="text-xs text-slate-400 mt-0.5">
-                Aktuell: <span class="text-rose-400 font-semibold">${formatAmount(ing.stock)}</span> ·
-                Vorschlag: <span class="text-sky-400 font-semibold">+${formatAmount(ing.restockAmount)} ${escapeHtml(ing.unit)}</span>
-              </p>
-            </div>
-            <button
-              type="button"
-              data-buy-ing="${escapeHtml(ing.id)}"
-              class="px-3.5 py-2.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 active:scale-95 text-sky-300 border border-sky-500/30 font-semibold text-xs shrink-0"
-            >
-              ✓ Gekauft
-            </button>
-          </div>`).join('');
-
-        autoList.querySelectorAll('[data-buy-ing]').forEach(btn => {
-          btn.addEventListener('click', () => {
-            const ing = getIngredientById(btn.dataset.buyIng);
-            if (!ing) return;
-            ing.stock = roundNum(ing.stock + (ing.restockAmount || 1));
-            saveState();
-            renderAll();
-            showToast(`+${formatAmount(ing.restockAmount)} ${ing.unit} ${ing.name} aufgefüllt!`);
-          });
-        });
-      }
-
-      if (state.extraShoppingItems.length === 0) {
-        extraSection.classList.add('hidden');
-      } else {
-        extraSection.classList.remove('hidden');
-        extraList.innerHTML = state.extraShoppingItems.map((item, idx) => `
-          <div class="bg-slate-900 border border-slate-800 rounded-2xl px-3.5 py-3 flex items-center justify-between gap-3">
-            <span class="text-sm text-white">${escapeHtml(item)}</span>
-            <button
-              type="button"
-              data-remove-extra="${idx}"
-              class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold"
-            >
-              ✓ Erledigt
-            </button>
-          </div>`).join('');
-
-        extraList.querySelectorAll('[data-remove-extra]').forEach(btn => {
-          btn.addEventListener('click', () => {
-            state.extraShoppingItems.splice(Number(btn.dataset.removeExtra), 1);
-            saveState();
-            renderAll();
-          });
-        });
-      }
-    }
-
-    document.getElementById('btn-buy-all').addEventListener('click', () => {
-      const lowItems = state.ingredients.filter(i => i.stock < i.minStock);
-      if (lowItems.length === 0) return;
-      lowItems.forEach(ing => {
-        ing.stock = roundNum(ing.stock + (ing.restockAmount || 1));
-      });
-      saveState();
-      renderAll();
-      showToast(`${lowItems.length} Zutaten wieder aufgefüllt!`);
-    });
-
-    document.getElementById('form-extra-item').addEventListener('submit', e => {
-      e.preventDefault();
-      const input = document.getElementById('extra-item-input');
-      const val = input.value.trim();
-      if (!val) return;
-      state.extraShoppingItems.push(val);
-      input.value = '';
-      saveState();
-      renderAll();
-    });
-
-    // Modals schließen
-    document.querySelectorAll('.modal-close').forEach(btn => {
-      btn.addEventListener('click', () => {
-        btn.closest('.fixed').classList.add('hidden');
-      });
-    });
-
-    // MODAL: Zutat
-    function openIngredientModal(id = null) {
-      const modal = document.getElementById('modal-ingredient');
-      const delBtn = document.getElementById('btn-delete-ingredient');
-      const title = document.getElementById('modal-ingredient-title');
-
-      if (id) {
-        const ing = getIngredientById(id);
-        if (!ing) return;
-        title.textContent = 'Zutat bearbeiten';
-        document.getElementById('ing-id-input').value = ing.id;
-        document.getElementById('ing-name-input').value = ing.name;
-        document.getElementById('ing-unit-input').value = ing.unit;
-        document.getElementById('ing-step-input').value = ing.step || 1;
-        document.getElementById('ing-stock-input').value = ing.stock;
-        document.getElementById('ing-min-input').value = ing.minStock;
-        document.getElementById('ing-restock-input').value = ing.restockAmount;
-        delBtn.classList.remove('hidden');
-      } else {
-        title.textContent = 'Neue Zutat';
-        document.getElementById('ing-id-input').value = '';
-        document.getElementById('ing-name-input').value = '';
-        document.getElementById('ing-unit-input').value = 'Packung';
-        document.getElementById('ing-step-input').value = 1;
-        document.getElementById('ing-stock-input').value = 1;
-        document.getElementById('ing-min-input').value = 1;
-        document.getElementById('ing-restock-input').value = 1;
-        delBtn.classList.add('hidden');
-      }
-      modal.classList.remove('hidden');
-    }
-
-    document.getElementById('btn-new-ingredient').addEventListener('click', () => openIngredientModal(null));
-
-    document.getElementById('btn-save-ingredient').addEventListener('click', () => {
-      const id = document.getElementById('ing-id-input').value;
-      const name = document.getElementById('ing-name-input').value.trim();
-      const unit = document.getElementById('ing-unit-input').value.trim() || 'Stück';
-      const step = Math.max(0.1, parseFloat(document.getElementById('ing-step-input').value) || 1);
-      const stock = Math.max(0, parseFloat(document.getElementById('ing-stock-input').value) || 0);
-      const minStock = Math.max(0, parseFloat(document.getElementById('ing-min-input').value) || 0);
-      const restockAmount = Math.max(0.1, parseFloat(document.getElementById('ing-restock-input').value) || 1);
-
-      if (!name) {
-        showToast('Bitte gib einen Namen ein.', null, 'error');
-        return;
-      }
-
-      if (id) {
-        const ing = getIngredientById(id);
-        if (ing) {
-          Object.assign(ing, { name, unit, step, stock, minStock, restockAmount });
-        }
-      } else {
-        state.ingredients.push({ id: slugify(name), name, unit, step, stock, minStock, restockAmount });
-      }
-
-      saveState();
-      renderAll();
-      document.getElementById('modal-ingredient').classList.add('hidden');
-      showToast(id ? 'Zutat aktualisiert.' : 'Zutat hinzugefügt.');
-    });
-
-    document.getElementById('btn-delete-ingredient').addEventListener('click', () => {
-      const id = document.getElementById('ing-id-input').value;
-      const ing = getIngredientById(id);
-      if (!ing) return;
-      showConfirm('Zutat löschen', `„${ing.name}“ wirklich löschen? Sie wird auch aus Rezepten entfernt.`, () => {
-        state.ingredients = state.ingredients.filter(i => i.id !== id);
-        state.recipes.forEach(r => {
-          r.items = r.items.filter(item => item.ingredientId !== id);
-        });
-        saveState();
-        renderAll();
-        document.getElementById('modal-ingredient').classList.add('hidden');
-        showToast('Zutat gelöscht.');
-      });
-    });
-
-    // MODAL: Rezept
-    function addRecipeIngredientRow(selectedId = '', amount = 1, optional = false) {
-      const container = document.getElementById('recipe-ingredients-container');
-      const row = document.createElement('div');
-      row.className = 'recipe-row flex items-center gap-2 bg-slate-950 p-2 rounded-xl border border-slate-800';
-
-      const options = state.ingredients.map(i =>
-        `<option value="${escapeHtml(i.id)}" ${i.id === selectedId ? 'selected' : ''}>${escapeHtml(i.name)} (${escapeHtml(i.unit)})</option>`
-      ).join('');
-
-      row.innerHTML = `
-        <select class="row-ing flex-1 min-w-0 bg-slate-900 border border-slate-800 rounded-lg px-2 py-2 text-xs text-white focus:outline-none">
-          ${options}
-        </select>
-        <input type="number" step="0.1" min="0.1" value="${amount}" class="row-amount w-16 bg-slate-900 border border-slate-800 rounded-lg px-2 py-2 text-xs text-white text-center focus:outline-none" />
-        <label class="flex items-center gap-1 text-[10px] text-slate-400 shrink-0 cursor-pointer" title="Optional">
-          <input type="checkbox" class="row-optional accent-amber-400" ${optional ? 'checked' : ''} />
-          Opt.
-        </label>
-        <button type="button" class="row-remove w-7 h-7 rounded-lg bg-slate-800 text-rose-400 text-xs font-bold shrink-0">✕</button>
-      `;
-
-      row.querySelector('.row-remove').addEventListener('click', () => row.remove());
-      container.appendChild(row);
-    }
-
-    function openRecipeModal(id = null) {
-      const modal = document.getElementById('modal-recipe');
-      const container = document.getElementById('recipe-ingredients-container');
-      const delBtn = document.getElementById('btn-delete-recipe');
-      const title = document.getElementById('modal-recipe-title');
-      container.innerHTML = '';
-
-      if (id) {
-        const recipe = state.recipes.find(r => r.id === id);
-        if (!recipe) return;
-        title.textContent = 'Rezept bearbeiten';
-        document.getElementById('recipe-id-input').value = recipe.id;
-        document.getElementById('recipe-name-input').value = recipe.name;
-        recipe.items.forEach(item => addRecipeIngredientRow(item.ingredientId, item.amount, item.optional));
-        delBtn.classList.remove('hidden');
-      } else {
-        title.textContent = 'Neues Rezept';
-        document.getElementById('recipe-id-input').value = '';
-        document.getElementById('recipe-name-input').value = '';
-        if (state.ingredients.length > 0) {
-          addRecipeIngredientRow(state.ingredients[0].id, 1, false);
-        }
-        delBtn.classList.add('hidden');
-      }
-
-      modal.classList.remove('hidden');
-    }
-
-    document.getElementById('btn-new-recipe').addEventListener('click', () => openRecipeModal(null));
-    document.getElementById('btn-add-recipe-row').addEventListener('click', () => {
-      if (state.ingredients.length === 0) {
-        showToast('Lege zuerst eine Zutat im Vorrat an.', null, 'error');
-        return;
-      }
-      addRecipeIngredientRow(state.ingredients[0].id, 1, false);
-    });
-
-    document.getElementById('btn-save-recipe').addEventListener('click', () => {
-      const id = document.getElementById('recipe-id-input').value;
-      const name = document.getElementById('recipe-name-input').value.trim();
-      if (!name) {
-        showToast('Bitte gib einen Rezeptnamen ein.', null, 'error');
-        return;
-      }
-
-      const items = [];
-      document.querySelectorAll('#recipe-ingredients-container .recipe-row').forEach(row => {
-        const ingredientId = row.querySelector('.row-ing').value;
-        const amount = Math.max(0.1, parseFloat(row.querySelector('.row-amount').value) || 1);
-        const optional = row.querySelector('.row-optional').checked;
-        if (ingredientId) {
-          items.push({ ingredientId, amount, optional });
-        }
-      });
-
-      if (items.length === 0) {
-        showToast('Füge mindestens eine Zutat hinzu.', null, 'error');
-        return;
-      }
-
-      if (id) {
-        const recipe = state.recipes.find(r => r.id === id);
-        if (recipe) {
-          recipe.name = name;
-          recipe.items = items;
-        }
-      } else {
-        state.recipes.push({ id: slugify(name), name, items });
-      }
-
-      saveState();
-      renderAll();
-      document.getElementById('modal-recipe').classList.add('hidden');
-      showToast(id ? 'Rezept aktualisiert.' : 'Rezept erstellt.');
-    });
-
-    document.getElementById('btn-delete-recipe').addEventListener('click', () => {
-      const id = document.getElementById('recipe-id-input').value;
-      const recipe = state.recipes.find(r => r.id === id);
-      if (!recipe) return;
-      showConfirm('Rezept löschen', `„${recipe.name}“ wirklich löschen?`, () => {
-        state.recipes = state.recipes.filter(r => r.id !== id);
-        saveState();
-        renderAll();
-        document.getElementById('modal-recipe').classList.add('hidden');
-        showToast('Rezept gelöscht.');
-      });
-    });
-
-    // Einstellungen: Export / Import / Reset
-    document.getElementById('btn-open-settings').addEventListener('click', () => {
-      document.getElementById('modal-settings').classList.remove('hidden');
-    });
-
-    document.getElementById('btn-export-json').addEventListener('click', () => {
-      const dataStr = JSON.stringify(state, null, 2);
-      const blob = new Blob([dataStr], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `kuehlschrank-backup-${new Date().toISOString().slice(0, 10)}.json`;
-      a.click();
-      URL.revokeObjectURL(url);
-      showToast('Backup heruntergeladen!');
-    });
-
-    document.getElementById('input-import-json').addEventListener('change', e => {
-      const file = e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = ev => {
-        try {
-          const imported = JSON.parse(ev.target.result);
-          if (!Array.isArray(imported.ingredients) || !Array.isArray(imported.recipes)) {
-            throw new Error('Ungültiges Format');
-          }
-          imported.extraShoppingItems = Array.isArray(imported.extraShoppingItems) ? imported.extraShoppingItems : [];
-          state = imported;
-          saveState();
-          renderAll();
-          document.getElementById('modal-settings').classList.add('hidden');
-          showToast('Backup erfolgreich importiert!');
-        } catch (err) {
-          showToast('Fehler: Ungültige Backup-Datei.', null, 'error');
-        }
-      };
-      reader.readAsText(file);
-      e.target.value = '';
-    });
-
-    document.getElementById('btn-reset-defaults').addEventListener('click', () => {
-      showConfirm(
-        'Alles zurücksetzen?',
-        'Deine aktuellen Bestände und eigenen Rezepte werden durch die Standard-Daten ersetzt.',
-        () => {
-          state = clone(DEFAULT_STATE);
-          optionalToggles = {};
-          saveState();
-          renderAll();
-          document.getElementById('modal-settings').classList.add('hidden');
-          showToast('Auf Standard-Daten zurückgesetzt.');
-        }
-      );
-    });
-
-    // Initiales Rendering
-    renderAll();
-  </script>
-</body>
-</html>
+    function renderInventory() {
+      const q = document.getElementById('inv-search').value.toLowerCase().trim();
+      const container = document.getElementById('inventory-container');
+      const items = state.inventory.filter(i => i.name.toLowerCase().includes(q));
+      if (!items.length) { container.innerHTML = `<div class="empty-state">Keine Zutaten gefunden.</div>`; return; }
+      container.innerHTML = items.map(item => {
+        const isLow = item.qty < item.min;
+        return `<div class="card inv-row"><div class="inv-info" onclick="openItemModal('${item.id}')"><div class="inv-name">${item.name}${isLow ? '<span class="badge-low">Niedrig</span>' : ''}</div><div class="inv-meta">Min: ${formatQty(item.min
